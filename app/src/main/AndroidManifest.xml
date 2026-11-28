@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Menghentikan proses aplikasi latar belakang -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Ukur ping dan tes jaringan; baca frekuensi (2.4/5 GHz) dan sinyal Wi-Fi -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Mengetahui game yang sedang dibuka (aktif otomatis), dan menyalakan siaga setelah HP restart -->
@@ -65,6 +68,10 @@
 
         <activity
             android:name=".SettingsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".NetTestActivity"
             android:exported="false" />
 
         <activity

@@ -183,6 +183,9 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
+                        android:id="@+id/tvNetLabel"
+                        android:ellipsize="end"
+                        android:maxLines="1"
                         android:text="Net Game"
                         android:textColor="#A6FFFFFF"
                         android:textSize="11sp" />
@@ -192,7 +195,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
-                        android:text="Stabil"
+                        android:maxLines="1"
+                        android:text="…"
                         android:textColor="@color/ok"
                         android:textSize="12.5sp" />
                 </LinearLayout>

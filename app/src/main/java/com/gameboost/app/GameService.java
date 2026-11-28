@@ -94,7 +94,8 @@ public class GameService extends Service {
     private ImageView icCollapse;
     private FpsRing ringFps;
     private BatteryView battery;
-    private TextView tvNetGame, tvRecStop;
+    private TextView tvNetGame, tvNetLabel, tvRecStop;
+    private NetProbe.Monitor netMon;
     private TextView tvGame;
     private String shownPkg = "";
     private View handleBar, handleCapsule;
@@ -360,6 +361,7 @@ public class GameService extends Service {
         }
         // Data grafik terus dicatat selama mode game, walau panel sedang tersimpan di tepi layar.
         if (root != null && !sampling) startSampling();
+        if (root != null) startNetMon();
         handler.removeCallbacks(tick);
         handler.post(tick);
         if (root != null && p.requested > 0) {
@@ -379,6 +381,7 @@ public class GameService extends Service {
         handler.removeCallbacks(watchdog);
         handler.removeCallbacks(breakTask);
         stopSampling();
+        stopNetMon();
         RecordService.disarm(this);
         if (wifiLock != null) {
             try {
@@ -774,6 +777,7 @@ public class GameService extends Service {
         ringFps = root.findViewById(R.id.fpsRing);
         battery = root.findViewById(R.id.battery);
         tvNetGame = root.findViewById(R.id.tvNetGame);
+        tvNetLabel = root.findViewById(R.id.tvNetLabel);
         tvRecStop = root.findViewById(R.id.tvRecStop);
         tvGame = root.findViewById(R.id.tvGame);
         handleBar = root.findViewById(R.id.handleBar);
@@ -1346,6 +1350,83 @@ public class GameService extends Service {
         }
     }
 
+    private void startNetMon() {
+        try {
+            if (netMon == null) {
+                netMon = new NetProbe.Monitor(this, gamePkg);
+                netMon.start();
+            }
+        } catch (Throwable t) {
+            android.util.Log.w("GameBoost", "pemantau jaringan gagal", t);
+            netMon = null;
+        }
+    }
+
+    private void stopNetMon() {
+        NetProbe.Monitor m = netMon;
+        netMon = null;
+        if (m != null) {
+            try {
+                m.stop();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static void setIfChanged(TextView t, String v, int color) {
+        if (t == null) return;
+        if (!v.contentEquals(t.getText())) t.setText(v);
+        t.setTextColor(color);
+    }
+
+    /**
+     * Baris "Net Game": ping nyata (rata-rata beberapa sampel), warna menurut kualitas.
+     * Label menampilkan pita Wi-Fi (2.4 / 5 GHz); sinyal lemah mengganti label jadi peringatan.
+     * "~" di depan angka = diukur ke server publik (server game tidak terbaca atau tidak membalas).
+     * Teks dibuat pendek dan satu baris supaya ukuran panel tidak berubah.
+     */
+    private void updateNetGame() {
+        NetProbe.Monitor m = netMon;
+        if (tvNetGame == null || m == null) return;
+        NetProbe.Snapshot s = m.snapshot();
+        String label = "Net Game";
+        int labelColor = 0xA6FFFFFF;
+        String val;
+        int color;
+        if (s.quality == NetProbe.Q_OFFLINE) {
+            val = "Offline";
+            color = SysInfo.color(this, R.color.danger);
+        } else {
+            if (s.wifi) label = s.band.isEmpty() ? "Net Wi-Fi" : "Net " + s.band;
+            else if (s.cellular) label = "Net Seluler";
+            if (s.wifi && NetProbe.weak(s.rssi)) {
+                label = "Sinyal lemah";
+                labelColor = SysInfo.color(this, R.color.warn);
+            }
+            String ms = (s.gameServer ? "" : "~") + Math.round(s.avg) + " ms";
+            switch (s.quality) {
+                case NetProbe.Q_GOOD:
+                    val = ms;
+                    color = SysInfo.color(this, R.color.ok);
+                    break;
+                case NetProbe.Q_FAIR:
+                    val = ms;
+                    color = SysInfo.color(this, R.color.warn);
+                    break;
+                case NetProbe.Q_BAD:
+                    val = s.ok >= 3 ? ms : "—";
+                    color = SysInfo.color(this, R.color.danger);
+                    break;
+                default:
+                    val = "…";
+                    color = SysInfo.color(this, R.color.muted);
+                    break;
+            }
+        }
+        setIfChanged(tvNetLabel, label, labelColor);
+        setIfChanged(tvNetGame, val, color);
+    }
+
     /** Ikon dan teks status internet di panel: hijau jika fokus ke game aktif. */
     private void updateNetChip() {
         if (tvNetFocus == null) return;
@@ -1356,11 +1437,6 @@ public class GameService extends Service {
         else if (wifi) text = "Wi-Fi latensi rendah (tanpa Shizuku)";
         else text = "Internet latar belakang belum dibatasi";
         int color = SysInfo.color(this, netFocus || wifi ? R.color.ok : R.color.muted);
-        if (tvNetGame != null) {
-            boolean good = netFocus || wifi;
-            tvNetGame.setText(good ? "Stabil" : "Biasa");
-            tvNetGame.setTextColor(SysInfo.color(this, good ? R.color.ok : R.color.muted));
-        }
         tvNetFocus.setText(text);
         tvNetFocus.setTextColor(color);
         icNetFocus.setColorFilter(color);
@@ -1482,6 +1558,7 @@ public class GameService extends Service {
         ram.sub.setText(String.format(Locale.US, "%d / %d MB", r.usedMb, r.totalMb));
 
         updateTemp();
+        updateNetGame();
 
         // Jaga posisi tetap di dalam layar jika layar diputar.
         applyAdapt();

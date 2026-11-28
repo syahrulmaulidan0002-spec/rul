@@ -187,6 +187,8 @@ public class SettingsActivity extends Activity {
         ((FpsRing) pr.findViewById(R.id.fpsRing)).setFps(60);
         ((TextView) pr.findViewById(R.id.tvNetFocus)).setText("Fokus ke game");
         ((TextView) pr.findViewById(R.id.tvHint)).setText("Stabil");
+        ((TextView) pr.findViewById(R.id.tvNetGame)).setText("32 ms");
+        ((TextView) pr.findViewById(R.id.tvNetLabel)).setText("Net 5 GHz");
         ((ImageView) pr.findViewById(R.id.icNetFocus)).setImageTintList(ColorStateList.valueOf(0xFF30D158));
 
         LinearLayout r1 = pr.findViewById(R.id.gridRow1);
