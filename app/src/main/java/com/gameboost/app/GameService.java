@@ -143,6 +143,16 @@ public class GameService extends Service {
     private int sReq, sFrozen;
     private long sFreed;
     private boolean sBlocked;
+    // Riwayat sesi: titik grafik tiap 15 detik (10 siklus tick x 1,5 detik).
+    private static final int TRACE_EVERY_TICKS = 10;
+    private long sessionWall = 0;
+    private long lastEntryId = 0;
+    private int traceTicks = 0;
+    private volatile int lastCpu = -1;
+    private final ArrayList<Integer> trPing = new ArrayList<>();
+    private final ArrayList<Integer> trFps = new ArrayList<>();
+    private final ArrayList<Integer> trTemp = new ArrayList<>();
+    private final ArrayList<Integer> trCpu = new ArrayList<>();
 
     // Aktif otomatis
     private boolean autoStarted = false;
@@ -327,6 +337,14 @@ public class GameService extends Service {
         running = true;
 
         sessionStart = SystemClock.elapsedRealtime();
+        sessionWall = System.currentTimeMillis();
+        lastEntryId = 0;
+        traceTicks = 0;
+        lastCpu = -1;
+        trPing.clear();
+        trFps.clear();
+        trTemp.clear();
+        trCpu.clear();
         startBatt = SysInfo.battery(this).level;
         peakTemp = 0f;
         cpuSum = cpuN = gpuSum = gpuN = 0;
@@ -605,12 +623,73 @@ public class GameService extends Service {
         }
         String title = "Sesi terakhir  •  " + labelOf(gamePkg);
         SessionStats.save(this, title, body.toString(), System.currentTimeMillis());
+        saveHistory(ms, battNow, missed);
         postSimpleNotification(NOTIF_SUMMARY_ID, "Sesi selesai  •  " + labelOf(gamePkg), body.toString());
+    }
+
+    /** Simpan sesi ke riwayat (halaman Catatan). Gagal menyimpan tidak boleh mengganggu apa pun. */
+    private void saveHistory(long ms, int battNow, Map<String, Integer> missed) {
+        try {
+            SessionLog.Entry e = new SessionLog.Entry();
+            e.id = sessionWall;
+            e.pkg = gamePkg == null ? "" : gamePkg;
+            e.label = labelOf(gamePkg);
+            e.durMs = ms;
+            e.battStart = startBatt;
+            e.battEnd = battNow;
+            e.peakTemp = peakTemp;
+            e.cpuAvg = cpuN > 0 ? cpuSum / cpuN : -1;
+            e.gpuAvg = gpuN > 0 ? gpuSum / gpuN : -1;
+            e.ramMb = sFreed;
+            e.frozen = sFrozen;
+            e.requested = sReq;
+            int total = 0;
+            for (int v : missed.values()) total += v;
+            e.missed = total;
+            e.missedTop = topMissed(missed, 2);
+            e.ping = SessionLog.copy(trPing);
+            e.fps = SessionLog.copy(trFps);
+            e.temp10 = SessionLog.copy(trTemp);
+            e.cpu = SessionLog.copy(trCpu);
+            if (SessionLog.save(this, e)) lastEntryId = e.id;
+        } catch (Throwable t) {
+            android.util.Log.w("GameBoost", "riwayat sesi gagal disimpan", t);
+        }
+    }
+
+    /** "WhatsApp 7, Instagram 3" untuk n aplikasi terbanyak. */
+    private String topMissed(Map<String, Integer> missed, int n) {
+        List<Map.Entry<String, Integer>> es = new ArrayList<>(missed.entrySet());
+        Collections.sort(es, new Comparator<Map.Entry<String, Integer>>() {
+            @Override public int compare(Map.Entry<String, Integer> a, Map.Entry<String, Integer> b) {
+                return b.getValue() - a.getValue();
+            }
+        });
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < es.size() && i < n; i++) {
+            if (i > 0) sb.append(", ");
+            sb.append(labelOf(es.get(i).getKey())).append(' ').append(es.get(i).getValue());
+        }
+        return sb.toString();
     }
 
     private void trackStats() {
         float t = SysInfo.battery(this).tempC;
         if (t > peakTemp) peakTemp = t;
+        // Satu titik grafik riwayat tiap 15 detik: ping, FPS, suhu, CPU (-1 = tidak terbaca).
+        traceTicks++;
+        if (traceTicks % TRACE_EVERY_TICKS == 0 && trPing.size() < SessionLog.MAX_POINTS) {
+            int ping = -1;
+            NetProbe.Monitor m = netMon;
+            if (m != null) {
+                NetProbe.Snapshot ns = m.snapshot();
+                if (ns.online && ns.ok >= 1 && ns.avg >= 0) ping = (int) Math.round(ns.avg);
+            }
+            trPing.add(ping);
+            trFps.add(expanded && lastFps >= 0 ? lastFps : -1);
+            trTemp.add(t > 0f ? Math.round(t * 10f) : -1);
+            trCpu.add(lastCpu);
+        }
     }
 
     // ---------------------------------------------------------------- pengingat istirahat
@@ -716,8 +795,13 @@ public class GameService extends Service {
             if (Build.VERSION.SDK_INT >= 33 && !PermHelper.hasNotifPerm(this)) return;
             int piFlags = PendingIntent.FLAG_UPDATE_CURRENT
                     | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
-            PendingIntent open = PendingIntent.getActivity(this, 2,
-                    new Intent(this, MainActivity.class), piFlags);
+            Intent openIntent = new Intent(this, MainActivity.class);
+            if (id == NOTIF_SUMMARY_ID && lastEntryId > 0) {
+                openIntent = new Intent(this, SessionDetailActivity.class)
+                        .putExtra(SessionDetailActivity.EXTRA_ID, lastEntryId)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            }
+            PendingIntent open = PendingIntent.getActivity(this, 2, openIntent, piFlags);
             Notification.Builder b = Build.VERSION.SDK_INT >= 26
                     ? new Notification.Builder(this, channel)
                     : new Notification.Builder(this);
@@ -1084,6 +1168,7 @@ public class GameService extends Service {
         if (s.cpu >= 0) {
             cpu.value.setText(s.cpu + "%");
             cpuSum += s.cpu;
+            lastCpu = s.cpu;
             cpuN++;
             cpu.spark.push(s.cpu);
             cpu.sub.setText(s.cpuByFreq ? "perkiraan dari frekuensi" : "beban prosesor");

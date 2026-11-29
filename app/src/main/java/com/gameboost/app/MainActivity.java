@@ -180,6 +180,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        homeLoadAt = 0;
         GameService.syncWatch(this);
         updateHeroStatus();
         updateShizuku();
@@ -497,16 +498,71 @@ public class MainActivity extends Activity {
         }
     }
 
+    private long homeLoadAt = 0;
+    private volatile boolean homeLoading = false;
+
     private void updateSession() {
         if (cardSession == null) return;
-        String t = SessionStats.title(this);
-        if (t == null) {
-            cardSession.setVisibility(View.GONE);
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (homeLoading || now - homeLoadAt < 30000) return;
+        homeLoading = true;
+        homeLoadAt = now;
+        final Context app = getApplicationContext();
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final List<SessionLog.Entry> list = SessionLog.loadAll(app);
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        homeLoading = false;
+                        if (isFinishing() || isDestroyed()) return;
+                        showSessionCard(list);
+                    }
+                });
+            }
+        }, "gb-load-home").start();
+    }
+
+    /** Kartu Catatan di Beranda: total 7 hari dan batang mini per hari. */
+    private void showSessionCard(List<SessionLog.Entry> list) {
+        LinearLayout bars = cardSession.findViewById(R.id.miniBars);
+        bars.removeAllViews();
+        cardSession.setOnClickListener(v -> {
+            startActivity(new Intent(this, CatatanActivity.class));
+            overridePendingTransition(R.anim.push_in, R.anim.push_back);
+        });
+        if (list == null || list.isEmpty()) {
+            tvSessionTitle.setText("Catatan");
+            tvSessionBody.setText("Belum ada catatan. Muncul setelah kamu bermain.");
+            bars.setVisibility(View.GONE);
             return;
         }
-        cardSession.setVisibility(View.VISIBLE);
-        tvSessionTitle.setText(t);
-        tvSessionBody.setText(SessionStats.body(this));
+        long today = SessionLog.dayIndex(System.currentTimeMillis());
+        float[] perDay = new float[7];
+        long total = 0;
+        int count = 0;
+        for (SessionLog.Entry e : list) {
+            long d = SessionLog.dayIndex(e.id);
+            if (d > today - 7 && d <= today) {
+                perDay[(int) (d - (today - 6))] += e.durMs / 60000f;
+                total += e.durMs;
+                count++;
+            }
+        }
+        tvSessionTitle.setText("Catatan");
+        tvSessionBody.setText(count == 0 ? "Belum ada sesi minggu ini. Ketuk untuk melihat riwayat."
+                : SessionLog.dur(total) + " bermain minggu ini, " + count + " sesi");
+        float max = 1f;
+        for (float f : perDay) if (f > max) max = f;
+        bars.setVisibility(View.VISIBLE);
+        float dp = getResources().getDisplayMetrics().density;
+        for (int i = 0; i < 7; i++) {
+            View b = new View(this);
+            int h = Math.max(Math.round(3 * dp), Math.round(36 * dp * perDay[i] / max));
+            b.setBackground(Ui.fill(this, i == 6 ? Ui.BLUE : 0x59FFFFFF, 2));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Math.round(5 * dp), h);
+            if (i > 0) lp.setMarginStart(Math.round(3 * dp));
+            bars.addView(b, lp);
+        }
     }
 
     private void updateShizuku() {
