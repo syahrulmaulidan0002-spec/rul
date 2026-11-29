@@ -62,7 +62,9 @@ public class CatatanActivity extends Activity {
         trash.view.setOnClickListener(v -> confirmDeleteAll());
         Motion.press(trash.view);
         trash.view.setVisibility(View.INVISIBLE);
-        col.addView(Ui.header(this, "Catatan", "Riwayat setelah bermain", trash.view));
+        LinearLayout hd = Ui.header(this, "Catatan", "Riwayat main", trash.view);
+        Ui.hideBack(hd);
+        col.addView(hd);
 
         ScrollView sv = new ScrollView(this);
         sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -73,6 +75,7 @@ public class CatatanActivity extends Activity {
         sv.addView(host, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         col.addView(sv, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        col.addView(Ui.tabBar(this, Ui.TAB_LOG));
     }
 
     @Override

@@ -2,6 +2,7 @@ package com.gameboost.app;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Insets;
 import android.graphics.Outline;
 import android.graphics.drawable.Drawable;
@@ -147,6 +148,61 @@ final class Ui {
         }
     }
 
+    static final int TAB_HOME = 0, TAB_LOG = 1, TAB_NET = 2, TAB_SET = 3;
+
+    private static final int[] TAB_ICON = {R.drawable.ic_tab_home, R.drawable.ic_tab_chart,
+            R.drawable.ic_n_wifi, R.drawable.ic_tune};
+    private static final String[] TAB_NAME = {"Beranda", "Catatan", "Jaringan", "Pengaturan"};
+    private static final Class<?>[] TAB_CLS = {MainActivity.class, CatatanActivity.class,
+            NetTestActivity.class, SettingsActivity.class};
+
+    /** Bilah tab bawah. Isi dipasang di paling bawah halaman; jarak sistem diurus halamannya. */
+    static View tabBar(final Activity a, final int sel) {
+        LinearLayout bar = hbox(a);
+        bar.setBackgroundColor(0xF2111114);
+        bar.setPadding(dp(a, 6), dp(a, 6), dp(a, 6), dp(a, 6));
+        for (int i = 0; i < 4; i++) {
+            final int idx = i;
+            boolean on = i == sel;
+            int col = on ? BLUE : 0x99FFFFFF;
+            LinearLayout item = vbox(a);
+            item.setGravity(Gravity.CENTER_HORIZONTAL);
+            item.setPadding(0, dp(a, 4), 0, dp(a, 2));
+            ImageView ic = new ImageView(a);
+            ic.setImageResource(TAB_ICON[i]);
+            ic.setColorFilter(col);
+            item.addView(ic, lp(dp(a, 24), dp(a, 24)));
+            TextView t = tv(a, TAB_NAME[i], 10.5f, col, on);
+            t.setSingleLine(true);
+            item.addView(t, lpMargin(a, LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 2, 0));
+            item.setOnClickListener(v -> goTab(a, idx));
+            bar.addView(item, lp(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        LinearLayout wrap = vbox(a);
+        View line = new View(a);
+        line.setBackgroundColor(0x24FFFFFF);
+        wrap.addView(line, lp(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(a, 0.5f))));
+        wrap.addView(bar);
+        return wrap;
+    }
+
+    /** Pindah tab: Beranda ada di dasar tumpukan, tab lain menggantikan halaman yang sedang tampil. */
+    static void goTab(Activity a, int tab) {
+        Class<?> cur = a.getClass();
+        if (cur == TAB_CLS[tab]) return;
+        Intent in = new Intent(a, TAB_CLS[tab]);
+        if (tab == TAB_HOME) in.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        a.startActivity(in);
+        if (cur != MainActivity.class) a.finish();
+        a.overridePendingTransition(0, 0);
+    }
+
+    /** Halaman tab tidak butuh tombol kembali. */
+    static void hideBack(LinearLayout header) {
+        header.getChildAt(0).setVisibility(View.GONE);
+    }
+
     /** Baris judul halaman: tombol kembali, judul, subjudul, dan (opsional) tombol di kanan. */
     static LinearLayout header(Activity a, String title, String sub, View right) {
         Context c = a;
@@ -200,7 +256,7 @@ final class Ui {
         }
     }
 
-    /** Ikon game: logo aplikasinya sendiri bila ada, kalau tidak huruf pertama di kotak berwarna. */
+    /** Ikon game: logo aplikasinya sendiri bila ada, kalau tidak, gambar stik game di kotak berwarna. */
     static View appIcon(Context c, String pkg, String label, float sizeDp, float radiusDp) {
         final int size = dp(c, sizeDp);
         final float rad = dp(c, radiusDp);
@@ -212,9 +268,13 @@ final class Ui {
             iv.setScaleType(ImageView.ScaleType.FIT_XY);
             v = iv;
         } else {
-            TextView t = tv(c, SessionLog.initial(label), sizeDp * 0.43f, WHITE, true);
-            t.setGravity(Gravity.CENTER);
+            FrameLayout t = new FrameLayout(c);
             t.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, SessionLog.iconColors(label)));
+            ImageView g = new ImageView(c);
+            g.setImageResource(R.drawable.ic_gamepad);
+            g.setColorFilter(WHITE);
+            int gs = Math.round(size * 0.52f);
+            t.addView(g, new FrameLayout.LayoutParams(gs, gs, Gravity.CENTER));
             v = t;
         }
         v.setOutlineProvider(new ViewOutlineProvider() {

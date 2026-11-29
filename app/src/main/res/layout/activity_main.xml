@@ -41,7 +41,7 @@
             android:ellipsize="end"
             android:gravity="center"
             android:singleLine="true"
-            android:text="Pilih game dari daftar di atas"
+            android:text="Pilih game dulu"
             android:textColor="@color/muted"
             android:textSize="13sp" />
 
@@ -52,7 +52,7 @@
             android:background="@drawable/bg_button"
             android:fontFamily="sans-serif-medium"
             android:stateListAnimator="@null"
-            android:text="Mulai Mode Game"
+            android:text="Mulai"
             android:textAllCaps="false"
             android:textColor="@color/on_accent"
             android:textSize="17sp" />

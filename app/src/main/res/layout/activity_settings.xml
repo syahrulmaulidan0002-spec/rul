@@ -120,7 +120,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Kepekatan kaca"
+                        android:text="Kaca panel"
                         android:textColor="@color/text"
                         android:textSize="15sp" />
 
@@ -142,7 +142,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Kiri = bening tembus pandang, kanan = pekat. Simulasi di atas bergerak seperti panel asli."
+                    android:text="Kiri bening, kanan pekat."
                     android:textColor="@color/muted"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -201,7 +201,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Simulasi bergerak terus: kiri = warna asli, kanan = hasilnya. Geser slider ke kanan makin pekat; kiri = mati. Berlaku ke seluruh layar selama mode game dan dikembalikan saat selesai. Butuh Shizuku, dan sebagian HP (misalnya HyperOS) bisa menolaknya."
+                    android:text="Geser ke kanan, warna makin pekat. Hanya aktif saat main. Butuh Shizuku; sebagian HP bisa menolak."
                     android:textColor="@color/muted"
                     android:textSize="12sp" />
 
@@ -216,7 +216,7 @@
                     android:paddingTop="8dp"
                     android:paddingEnd="14dp"
                     android:paddingBottom="8dp"
-                    android:text="Reset warna sekarang"
+                    android:text="Reset warna"
                     android:textColor="@color/accent"
                     android:textSize="13sp" />
             </LinearLayout>
@@ -268,7 +268,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="14dp"
-                    android:text="Lancar: 720p, game tetap hemat, layar 60 Hz (FPS paling terjaga). Seimbang: 720p, game resolusi penuh. Tajam: 1080p, game resolusi penuh (FPS turun paling besar)."
+                    android:text="Lancar: 720p, FPS paling terjaga. Seimbang: 720p, game penuh. Tajam: 1080p, FPS turun paling banyak."
                     android:textColor="@color/muted"
                     android:textSize="12sp" />
 
@@ -303,7 +303,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="360p sampai 1440p (2K), bawaan 720p. Makin tinggi makin tajam tapi makin berat dan file makin besar; di HP lemah pakai 720p atau lebih rendah. Pilih suara yang ikut terekam di bawah. Game yang melarang perekaman suara akan hening. Dialog izin rekam layar muncul tiap kali mulai merekam."
+                    android:text="Makin tinggi makin tajam, tapi lebih berat. HP lemah: 720p ke bawah."
                     android:textColor="@color/muted"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -337,7 +337,7 @@
                 android:layout_marginTop="7dp"
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
-                android:text="Bekukan dan Mode performa hanya jalan jika Shizuku aktif. Jendela kecil bersifat eksperimental dan hanya jalan di HP yang mendukung mode freeform."
+                android:text="Bekukan dan Mode performa butuh Shizuku. Jendela kecil masih eksperimen."
                 android:textColor="@color/muted"
                 android:textSize="12sp" />
         </LinearLayout>

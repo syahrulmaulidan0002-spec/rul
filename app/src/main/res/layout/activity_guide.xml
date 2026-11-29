@@ -116,7 +116,7 @@
                 android:layout_marginTop="22dp"
                 android:layout_marginBottom="8dp"
                 android:letterSpacing="0.06"
-                android:text="STATUS (DIPANTAU OTOMATIS)"
+                android:text="STATUS"
                 android:textColor="@color/muted"
                 android:textSize="12sp" />
 
@@ -144,7 +144,7 @@
                 android:background="@drawable/bg_card"
                 android:lineSpacingExtra="6dp"
                 android:padding="18dp"
-                android:text="1. Ketuk game di beranda.\n2. Ketuk Mulai Mode Game. Aplikasi lain dibekukan.\n3. Selesai main, ketuk Selesai di jendela mengambang."
+                android:text="1. Pilih game di Beranda.\n2. Ketuk Mulai.\n3. Selesai main, ketuk Selesai di panel."
                 android:textColor="@color/text"
                 android:textSize="15sp" />
         </LinearLayout>

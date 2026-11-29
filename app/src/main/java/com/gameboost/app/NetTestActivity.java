@@ -83,7 +83,8 @@ public class NetTestActivity extends Activity {
         setContentView(root);
         Ui.applyInsets(this, root);
 
-        headerBox = Ui.header(this, "Tes Jaringan", "Membaca jaringan…", null);
+        headerBox = Ui.header(this, "Jaringan", "Membaca jaringan…", null);
+        Ui.hideBack(headerBox);
         headerSub = (TextView) ((LinearLayout) headerBox.getChildAt(1)).getChildAt(1);
         col.addView(headerBox);
 
@@ -96,6 +97,7 @@ public class NetTestActivity extends Activity {
         sv.addView(body, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         col.addView(sv, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        col.addView(Ui.tabBar(this, Ui.TAB_NET));
 
         buildStage();
         body.addView(stage);

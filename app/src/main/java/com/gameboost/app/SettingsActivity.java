@@ -63,17 +63,17 @@ public class SettingsActivity extends Activity {
             });
         }
 
-        findViewById(R.id.btnBack).setOnClickListener(v -> finish());
+        findViewById(R.id.btnBack).setVisibility(View.GONE);
+        ((LinearLayout) findViewById(R.id.rootSettings)).addView(Ui.tabBar(this, Ui.TAB_SET));
         ((TextView) findViewById(R.id.tvVendorHint)).setText(
-                VendorHelper.hint() + "\n\nAndroid 13+: jika \"Akses notifikasi\" abu-abu, buka Info Aplikasi "
-                        + "GameBoost, ketuk titik tiga di kanan atas, lalu pilih \"Izinkan setelan terbatas\".");
+                VendorHelper.hint() + "\n\nAbu-abu? Info Aplikasi > titik tiga > Izinkan setelan terbatas.");
 
         buildPermRows((LinearLayout) findViewById(R.id.permList));
         buildSwitchRows((LinearLayout) findViewById(R.id.switchList));
         LinearLayout rec = findViewById(R.id.recSwitchList);
-        addSwitch(rec, "Minta izin rekam layar di awal mode game", R.drawable.ic_record, 0xFF30D158, "rec_arm");
+        addSwitch(rec, "Izin rekam di awal", R.drawable.ic_record, 0xFF30D158, "rec_arm");
         addSwitch(rec, "Rekam suara game", R.drawable.ic_sparkle, 0xFF0A84FF, RecordService.PREF_GAME);
-        addSwitch(rec, "Rekam suara mikrofon (untuk konten)", R.drawable.ic_mic, 0xFFFF453A, RecordService.PREF_MIC);
+        addSwitch(rec, "Rekam suara mikrofon", R.drawable.ic_mic, 0xFFFF453A, RecordService.PREF_MIC);
         buildPreview();
         buildSaturation();
         buildRecordQuality();
@@ -266,25 +266,25 @@ public class SettingsActivity extends Activity {
         addPerm(parent, "Akses Jangan Ganggu", R.drawable.ic_moon, 0xFF5E5CE6,
                 () -> GameBooster.hasDndAccess(this), () -> {
                     if (Build.VERSION.SDK_INT < 23) {
-                        toast("Jangan Ganggu otomatis tidak didukung di Android ini");
+                        toast("Tidak didukung di Android ini");
                     } else {
                         startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
                     }
                 });
 
-        addPerm(parent, "Akses notifikasi (hapus otomatis)", R.drawable.ic_bell, 0xFFFF453A,
+        addPerm(parent, "Akses notifikasi", R.drawable.ic_bell, 0xFFFF453A,
                 () -> GameNotifService.isEnabled(this), () -> {
                     try {
                         startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
                     } catch (Exception e) {
-                        toast("Buka Pengaturan > Akses notifikasi secara manual");
+                        toast("Buka manual: Pengaturan > Akses notifikasi");
                     }
                 });
 
-        addPerm(parent, "Akses penggunaan (aktif otomatis)", R.drawable.ic_sparkle, 0xFFBF5AF2,
+        addPerm(parent, "Akses penggunaan", R.drawable.ic_sparkle, 0xFFBF5AF2,
                 () -> PermHelper.hasUsageAccess(this), () -> PermHelper.openUsageAccess(this));
 
-        addPerm(parent, "Notifikasi mode game", R.drawable.ic_bolt, 0xFF30D158,
+        addPerm(parent, "Notifikasi", R.drawable.ic_bolt, 0xFF30D158,
                 () -> PermHelper.hasNotifPerm(this), () -> {
                     if (Build.VERSION.SDK_INT >= 33) {
                         requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
@@ -294,10 +294,10 @@ public class SettingsActivity extends Activity {
         addPerm(parent, "Tanpa batasan baterai", R.drawable.ic_battery, 0xFF34C759,
                 () -> PermHelper.ignoresBatteryOpt(this), () -> PermHelper.requestIgnoreBattery(this));
 
-        addPerm(parent, "Akses Shizuku (bekukan & performa)", R.drawable.ic_bolt, 0xFF64D2FF,
+        addPerm(parent, "Shizuku", R.drawable.ic_bolt, 0xFF64D2FF,
                 ShizukuHelper::granted, this::openGuide);
 
-        addPerm(parent, "Panduan Shizuku & root", R.drawable.ic_tune, 0xFFAF52DE,
+        addPerm(parent, "Panduan Shizuku", R.drawable.ic_tune, 0xFFAF52DE,
                 null, this::openGuide);
 
         addPerm(parent, VendorHelper.title(), R.drawable.ic_tune, 0xFFFF9F0A,
@@ -341,19 +341,19 @@ public class SettingsActivity extends Activity {
     // ---------------------------------------------------------------- baris saklar
 
     private void buildSwitchRows(LinearLayout parent) {
-        addSwitch(parent, "Aktif otomatis saat game dibuka", R.drawable.ic_bolt, 0xFFBF5AF2, "auto");
-        addSwitch(parent, "Animasi masuk game", R.drawable.ic_sparkle, 0xFF0A84FF, "anim");
-        addSwitch(parent, "Tutup semua aplikasi latar belakang", R.drawable.ic_broom, 0xFFFF9F0A, "kill");
-        addSwitch(parent, "Hapus semua notifikasi yang masuk", R.drawable.ic_bell, 0xFFFF453A, "notif");
-        addSwitch(parent, "Hening total (Jangan Ganggu)", R.drawable.ic_moon, 0xFF5E5CE6, "dnd");
-        addSwitch(parent, "Jendela mengambang saat bermain", R.drawable.ic_window, 0xFF0A84FF, "overlay");
-        addSwitch(parent, "Panel mengambang di sisi kiri", R.drawable.ic_window, 0xFF5E5CE6, "panel_left");
-        addSwitch(parent, "Bekukan, bukan sekadar tutup (Shizuku)", R.drawable.ic_sparkle, 0xFF64D2FF, "freeze");
-        addSwitch(parent, "Bekukan sampai ke akar (termasuk tanpa ikon)", R.drawable.ic_sparkle, 0xFF64D2FF, "deep");
-        addSwitch(parent, "Turunkan resolusi game 20% (FPS naik, Android 13+)", R.drawable.ic_bolt, 0xFFFF9F0A, "downscale");
-        addSwitch(parent, "Putus internet latar belakang (Shizuku)", R.drawable.ic_wifi, 0xFF30D158, "netfocus");
-        addSwitch(parent, "Mode performa: refresh rate maks (Shizuku)", R.drawable.ic_bolt, 0xFF30D158, "perf");
-        addSwitch(parent, "Buka game di jendela kecil", R.drawable.ic_gamepad, 0xFF32ADE6, "freeform");
+        addSwitch(parent, "Nyala otomatis", R.drawable.ic_bolt, 0xFFBF5AF2, "auto");
+        addSwitch(parent, "Animasi masuk", R.drawable.ic_sparkle, 0xFF0A84FF, "anim");
+        addSwitch(parent, "Tutup aplikasi latar", R.drawable.ic_broom, 0xFFFF9F0A, "kill");
+        addSwitch(parent, "Bersihkan notifikasi", R.drawable.ic_bell, 0xFFFF453A, "notif");
+        addSwitch(parent, "Hening (Jangan Ganggu)", R.drawable.ic_moon, 0xFF5E5CE6, "dnd");
+        addSwitch(parent, "Panel mengambang", R.drawable.ic_window, 0xFF0A84FF, "overlay");
+        addSwitch(parent, "Panel di sisi kiri", R.drawable.ic_window, 0xFF5E5CE6, "panel_left");
+        addSwitch(parent, "Bekukan, bukan tutup", R.drawable.ic_sparkle, 0xFF64D2FF, "freeze");
+        addSwitch(parent, "Bekukan sampai tuntas", R.drawable.ic_sparkle, 0xFF64D2FF, "deep");
+        addSwitch(parent, "Turunkan resolusi 20%", R.drawable.ic_bolt, 0xFFFF9F0A, "downscale");
+        addSwitch(parent, "Putus internet latar", R.drawable.ic_wifi, 0xFF30D158, "netfocus");
+        addSwitch(parent, "Refresh rate maksimal", R.drawable.ic_bolt, 0xFF30D158, "perf");
+        addSwitch(parent, "Game di jendela kecil", R.drawable.ic_gamepad, 0xFF32ADE6, "freeform");
         addSwitch(parent, "Pengingat istirahat", R.drawable.ic_moon, 0xFF5E5CE6, "breakremind");
         addIntervalRow(parent);
     }

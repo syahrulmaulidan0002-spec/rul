@@ -266,11 +266,15 @@ final class SessionPoster {
             iv.setLayoutParams(new LinearLayout.LayoutParams(px, px));
             return iv;
         } else {
-            TextView t = text(c, SessionLog.initial(label), k, sizeDp * 0.43f, 0xFFFFFFFF, true);
-            t.setGravity(Gravity.CENTER);
+            android.widget.FrameLayout t = new android.widget.FrameLayout(c);
             GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, SessionLog.iconColors(label));
             g.setCornerRadius(rad);
             t.setBackground(g);
+            android.widget.ImageView gi = new android.widget.ImageView(c);
+            gi.setImageResource(R.drawable.ic_gamepad);
+            gi.setColorFilter(0xFFFFFFFF);
+            int gs = Math.round(px * 0.52f);
+            t.addView(gi, new android.widget.FrameLayout.LayoutParams(gs, gs, Gravity.CENTER));
             v = t;
         }
         v.setLayoutParams(new LinearLayout.LayoutParams(px, px));

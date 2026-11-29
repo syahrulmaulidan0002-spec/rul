@@ -66,7 +66,7 @@ public class MainActivity extends Activity {
     private ImageView heroIcon;
     private LinearLayout gamesRow;
     private View cardRestore;
-    private TextView tvRamDetail, tvTemp, tvBatt, tvGraphics, tvCount, tvMineCount, tvSelected;
+    private TextView tvRamDetail, tvTemp, tvBatt, tvCount, tvMineCount, tvSelected;
     private TextView heroName, heroSub, heroStatus, tvNoGames, tvShizuku, tvRestore;
     private TextView heroScore, tvAuto, tvSessionTitle, tvSessionBody;
     private View cardSession;
@@ -103,6 +103,7 @@ public class MainActivity extends Activity {
         }
 
         list = findViewById(R.id.list);
+        ((LinearLayout) findViewById(R.id.rootMain)).addView(Ui.tabBar(this, Ui.TAB_HOME));
         btnMain = findViewById(R.id.btnMain);
         tvSelected = findViewById(R.id.tvSelected);
 
@@ -114,7 +115,6 @@ public class MainActivity extends Activity {
         tvTemp = header.findViewById(R.id.tvTemp);
         tvBatt = header.findViewById(R.id.tvBatt);
         mainBattery = header.findViewById(R.id.mainBattery);
-        tvGraphics = header.findViewById(R.id.tvGraphics);
         tvCount = header.findViewById(R.id.tvCount);
         tvMineCount = header.findViewById(R.id.tvMineCount);
         heroIcon = header.findViewById(R.id.heroIcon);
@@ -133,7 +133,6 @@ public class MainActivity extends Activity {
         cardRestore = header.findViewById(R.id.cardRestore);
         tvRestore = header.findViewById(R.id.tvRestore);
 
-        tvGraphics.setText(SysInfo.advice(this));
         setupCreator(header);
 
         header.findViewById(R.id.btnSettings).setOnClickListener(v -> openSettings());
@@ -199,10 +198,23 @@ public class MainActivity extends Activity {
         return new HashSet<>(prefs.getStringSet(KEY_MY_GAMES, Collections.<String>emptySet()));
     }
 
+    /** pkg -> {terakhir dimainkan, total ms}; dipakai untuk mengurutkan Game saya. */
+    private volatile java.util.Map<String, long[]> playStats = new java.util.HashMap<>();
+
     private void loadApps() {
         new Thread(new Runnable() {
             @Override public void run() {
                 final List<GameItem> found = queryApps();
+                java.util.Map<String, long[]> m = new java.util.HashMap<>();
+                try {
+                    for (SessionLog.Entry e : SessionLog.loadAll(getApplicationContext())) {
+                        long[] v = m.get(e.pkg);
+                        if (v == null) { v = new long[2]; m.put(e.pkg, v); }
+                        if (e.id > v[0]) v[0] = e.id;
+                        v[1] += e.durMs;
+                    }
+                } catch (Throwable ignored) { }
+                playStats = m;
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
                         all.clear();
@@ -247,6 +259,19 @@ public class MainActivity extends Activity {
             if (g.isGame || my.contains(g.pkg) || g.pkg.equals(selectedPkg)) mine.add(g);
             else others.add(g);
         }
+        final java.util.Map<String, long[]> st = playStats;
+        Collections.sort(mine, new Comparator<GameItem>() {
+            @Override public int compare(GameItem a, GameItem b) {
+                boolean sa = a.pkg.equals(selectedPkg), sb = b.pkg.equals(selectedPkg);
+                if (sa != sb) return sa ? -1 : 1;
+                long[] x = st.get(a.pkg), y = st.get(b.pkg);
+                long la = x == null ? 0 : x[0], lb = y == null ? 0 : y[0];
+                if (la != lb) return la > lb ? -1 : 1;
+                long ta = x == null ? 0 : x[1], tb = y == null ? 0 : y[1];
+                if (ta != tb) return ta > tb ? -1 : 1;
+                return a.label.compareToIgnoreCase(b.label);
+            }
+        });
         adapter.selectedPkg = selectedPkg;
         adapter.notifyDataSetChanged();
         tvCount.setText(others.size() + " aplikasi");
@@ -284,7 +309,7 @@ public class MainActivity extends Activity {
 
     private void removeFromMine(GameItem g) {
         if (g.isGame) {
-            toast("Game ini terdeteksi otomatis, jadi tidak bisa dihapus dari daftar");
+            toast("Game ini otomatis, tidak bisa dihapus");
             return;
         }
         Set<String> my = myGames();
@@ -296,7 +321,7 @@ public class MainActivity extends Activity {
         }
         ed.apply();
         rebuild();
-        toast("Dihapus dari Game saya");
+        toast("Dihapus");
     }
 
     private GameItem selectedItem() {
@@ -367,7 +392,7 @@ public class MainActivity extends Activity {
     private void startMode() {
         final GameItem game = selectedItem();
         if (game == null) {
-            toast("Pilih game dulu dari Game saya");
+            toast("Pilih game dulu");
             return;
         }
         String missing = missingPermissions();
@@ -378,7 +403,7 @@ public class MainActivity extends Activity {
         }
         if ((Prefs.flag(this, "freeze") || Prefs.flag(this, "perf") || Prefs.flag(this, "netfocus"))
                 && !ShizukuHelper.ready()) {
-            toast("Shizuku belum aktif, memakai cara biasa. Ketuk kartu Shizuku untuk panduannya.");
+            toast("Shizuku belum aktif, pakai cara biasa");
         }
 
         // Izin rekam layar diminta di awal sesi (di GameBoost), supaya merekam di dalam game tidak
@@ -397,7 +422,7 @@ public class MainActivity extends Activity {
         }
 
         btnMain.setEnabled(false);
-        btnMain.setText("Membersihkan…");
+        btnMain.setText("Bentar…");
         final Context app = getApplicationContext();
         new Thread(new Runnable() {
             @Override public void run() {
@@ -460,25 +485,25 @@ public class MainActivity extends Activity {
             }
         }
         heroName.setText(g != null ? g.label : "Pilih game");
-        heroSub.setText(g != null ? g.pkg : "Ketuk game di bawah");
+        heroSub.setText(g != null ? "Game dipilih" : "Pilih game di bawah");
         updateHeroStatus();
     }
 
     private void updateHeroStatus() {
         if (heroStatus == null) return;
         if (GameService.running) {
-            heroStatus.setText("Mode game sedang aktif");
+            heroStatus.setText("Mode game aktif");
             heroStatus.setTextColor(SysInfo.color(this, R.color.ok));
             Icons.start(heroStatus, R.drawable.ic_dot, 12, SysInfo.color(this, R.color.ok));
             return;
         }
         String missing = missingPermissions();
         if (missing != null) {
-            heroStatus.setText("Perlu diatur: " + missing + "  •  ketuk untuk membuka Pengaturan");
+            heroStatus.setText("Perlu diatur: " + missing);
             heroStatus.setTextColor(SysInfo.color(this, R.color.warn));
             Icons.clear(heroStatus);
         } else {
-            heroStatus.setText("Siap dimainkan");
+            heroStatus.setText("Siap main");
             heroStatus.setTextColor(SysInfo.color(this, R.color.ok));
             Icons.start(heroStatus, R.drawable.ic_check, 14, SysInfo.color(this, R.color.ok));
         }
@@ -532,7 +557,7 @@ public class MainActivity extends Activity {
         });
         if (list == null || list.isEmpty()) {
             tvSessionTitle.setText("Catatan");
-            tvSessionBody.setText("Belum ada catatan. Muncul setelah kamu bermain.");
+            tvSessionBody.setText("Belum ada catatan. Main dulu ya.");
             bars.setVisibility(View.GONE);
             return;
         }
@@ -549,8 +574,8 @@ public class MainActivity extends Activity {
             }
         }
         tvSessionTitle.setText("Catatan");
-        tvSessionBody.setText(count == 0 ? "Belum ada sesi minggu ini. Ketuk untuk melihat riwayat."
-                : SessionLog.dur(total) + " bermain minggu ini, " + count + " sesi");
+        tvSessionBody.setText(count == 0 ? "Belum ada sesi minggu ini"
+                : SessionLog.dur(total) + " minggu ini, " + count + " sesi");
         float max = 1f;
         for (float f : perDay) if (f > max) max = f;
         bars.setVisibility(View.VISIBLE);
@@ -601,7 +626,7 @@ public class MainActivity extends Activity {
         if (b.charging) Icons.end(tvBatt, R.drawable.ic_bolt, 13, SysInfo.color(this, R.color.ok));
         else Icons.clear(tvBatt);
         ReadinessScore.Result rs = ReadinessScore.compute(this);
-        heroScore.setText("Kesiapan " + rs.score + "/100  •  " + rs.tip);
+        heroScore.setText("Kesiapan " + rs.score + "/100");
         heroScore.setTextColor(SysInfo.color(this, rs.colorRes));
         mainBattery.setLevel(b.level, b.charging);
     }
@@ -609,14 +634,14 @@ public class MainActivity extends Activity {
     private void updateBottom() {
         GameItem g = selectedItem();
         if (GameService.running) {
-            btnMain.setText("Hentikan Mode Game");
+            btnMain.setText("Hentikan");
             btnMain.setBackgroundResource(R.drawable.bg_button_stop);
-            tvSelected.setText("Mode game aktif" + (g != null ? "  •  " + g.label : ""));
+            tvSelected.setText(g != null ? g.label : "Mode game aktif");
         } else {
-            btnMain.setText(g != null ? "Main " + g.label : "Mulai Mode Game");
+            btnMain.setText(g != null ? "Main " + g.label : "Mulai");
             btnMain.setBackgroundResource(R.drawable.bg_button);
-            tvSelected.setText(g != null ? "Semua aplikasi lain akan dihentikan atau dibekukan"
-                    : "Pilih game dari Game saya");
+            tvSelected.setText(g != null ? "Aplikasi lain dihentikan saat main"
+                    : "Pilih game dulu");
         }
     }
 
@@ -625,12 +650,12 @@ public class MainActivity extends Activity {
         // Selama mode game aktif, aplikasi memang sedang dibekukan: jangan tawarkan pemulihan.
         boolean show = n > 0 && !GameService.running;
         cardRestore.setVisibility(show ? View.VISIBLE : View.GONE);
-        if (show) tvRestore.setText("Pulihkan semua aplikasi (" + n + ")");
+        if (show) tvRestore.setText("Pulihkan " + n + " aplikasi");
     }
 
     private void restoreAll() {
         if (!ShizukuHelper.ready()) {
-            toast("Nyalakan Shizuku dulu, lalu ketuk lagi");
+            toast("Nyalakan Shizuku dulu");
             return;
         }
         final Context app = getApplicationContext();
@@ -639,7 +664,7 @@ public class MainActivity extends Activity {
                 final int n = GameBooster.restoreSession(app);
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
-                        toast(n >= 0 ? "Dipulihkan: " + n + " aplikasi" : "Gagal memulihkan, coba lagi");
+                        toast(n >= 0 ? "Dipulihkan: " + n + " aplikasi" : "Gagal, coba lagi");
                         updateRestore();
                     }
                 });
@@ -654,8 +679,7 @@ public class MainActivity extends Activity {
 
     /** Halaman panduan langkah demi langkah Shizuku; hanya terbuka saat diketuk. */
     private void openNetTest() {
-        startActivity(new Intent(this, NetTestActivity.class));
-        overridePendingTransition(R.anim.push_in, R.anim.push_back);
+        Ui.goTab(this, Ui.TAB_NET);
     }
 
     private void openGuide() {

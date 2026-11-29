@@ -48,7 +48,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:paddingStart="4dp"
-        android:text="Hanya game yang berjalan"
+        android:text="Siap main"
         android:textColor="@color/muted"
         android:textSize="15sp" />
 
@@ -136,7 +136,7 @@
                     android:layout_marginTop="2dp"
                     android:ellipsize="middle"
                     android:singleLine="true"
-                    android:text="Ketuk game di bawah"
+                    android:text="Pilih game di bawah"
                     android:textColor="@color/muted"
                     android:textSize="13sp" />
             </LinearLayout>
@@ -210,7 +210,7 @@
         android:layout_height="wrap_content"
         android:paddingStart="4dp"
         android:paddingEnd="4dp"
-        android:text="Belum ada game terdeteksi. Pilih dari daftar aplikasi di bawah."
+        android:text="Belum ada game. Pilih dari daftar di bawah."
         android:textColor="@color/muted"
         android:textSize="13sp"
         android:visibility="gone" />
@@ -355,7 +355,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="1dp"
-                android:text="Ketuk untuk melihat panduan langkah demi langkah"
+                android:text="Ketuk untuk panduan"
                 android:textColor="@color/muted"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -367,67 +367,6 @@
             android:text="--"
             android:textColor="@color/muted"
             android:textSize="14sp" />
-
-        <ImageView
-            android:layout_width="18dp"
-            android:layout_height="18dp"
-            android:layout_marginStart="2dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_chevron_right"
-            android:tint="#48484A" />
-    </LinearLayout>
-
-    <!-- Tes Jaringan: ping, jitter, kecepatan, Wi-Fi 2.4/5 GHz -->
-    <LinearLayout
-        android:id="@+id/rowNetTest"
-        style="@style/Card"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:clickable="true"
-        android:foreground="?android:attr/selectableItemBackground"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="14dp">
-
-        <FrameLayout
-            android:layout_width="30dp"
-            android:layout_height="30dp"
-            android:background="@drawable/bg_tile"
-            android:backgroundTint="#30D158">
-
-            <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:layout_gravity="center"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_wifi"
-                android:tint="@color/text" />
-        </FrameLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:text="Tes Jaringan"
-                android:textColor="@color/text"
-                android:textSize="16sp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:text="Ping, jitter, kecepatan, dan sinyal Wi-Fi"
-                android:textColor="@color/muted"
-                android:textSize="12sp" />
-        </LinearLayout>
 
         <ImageView
             android:layout_width="18dp"
@@ -485,7 +424,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="1dp"
-                android:text="Mode game nyala sendiri saat game dibuka"
+                android:text="Nyala sendiri saat game dibuka"
                 android:textColor="@color/muted"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -544,7 +483,7 @@
                 android:layout_marginTop="4dp"
                 android:ellipsize="end"
                 android:maxLines="2"
-                android:text="Belum ada catatan. Muncul setelah kamu bermain."
+                android:text="Belum ada catatan. Main dulu ya."
                 android:textColor="@color/muted"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -616,57 +555,6 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Rekomendasi grafis -->
-    <LinearLayout
-        style="@style/Card"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:orientation="horizontal"
-        android:padding="14dp">
-
-        <FrameLayout
-            android:layout_width="30dp"
-            android:layout_height="30dp"
-            android:background="@drawable/bg_tile"
-            android:backgroundTint="#AF52DE">
-
-            <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:layout_gravity="center"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_tune"
-                android:tint="@color/text" />
-        </FrameLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:text="Rekomendasi setelan grafis"
-                android:textColor="@color/text"
-                android:textSize="16sp" />
-
-            <TextView
-                android:id="@+id/tvGraphics"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:lineSpacingExtra="3dp"
-                android:text="-"
-                android:textColor="@color/muted"
-                android:textSize="13sp" />
-        </LinearLayout>
-    </LinearLayout>
-
     <!-- Aplikasi lain (daftar di bawah) -->
     <LinearLayout
         android:layout_width="match_parent"
@@ -680,7 +568,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="APLIKASI LAIN (KETUK UNTUK MENAMBAH KE GAME SAYA)" />
+            android:text="APLIKASI LAIN" />
 
         <TextView
             android:id="@+id/tvCount"
