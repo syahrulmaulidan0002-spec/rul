@@ -71,21 +71,32 @@ public class GaugeView extends View {
     @Override
     protected void onDraw(Canvas c) {
         float u = getResources().getDisplayMetrics().density;
-        float stroke = 12 * u;
-        float pad = stroke / 2f + 2 * u;
+        float stroke = 15 * u;
+        float pad = stroke / 2f + 10 * u;
         box.set(pad, pad, getWidth() - pad, getHeight() - pad);
-        track.setStrokeWidth(stroke);
-        c.drawOval(box, track);
-        if (shown <= 0.002f) return;
-        arc.setStrokeWidth(stroke);
-        if (shader == null || shaderW != getWidth()) {
-            shader = new SweepGradient(getWidth() / 2f, getHeight() / 2f, new int[]{c1, c2}, new float[]{0f, 1f});
-            shaderW = getWidth();
-        }
-        arc.setShader(shader);
+        float cx = getWidth() / 2f, cy = getHeight() / 2f;
         int save = c.save();
-        c.rotate(-90f, getWidth() / 2f, getHeight() / 2f);
-        c.drawArc(box, 0f, 360f * shown, false, arc);
+        c.rotate(135f, cx, cy);                      // cincin terbuka di bawah, mulai dari kiri bawah
+        track.setStrokeWidth(stroke);
+        track.setStrokeCap(Paint.Cap.ROUND);
+        c.drawArc(box, 0f, 270f, false, track);
+        if (shown > 0.002f) {
+            if (shader == null || shaderW != getWidth()) {
+                shader = new SweepGradient(cx, cy, new int[]{c1, c2, c2}, new float[]{0f, 0.75f, 1f});
+                shaderW = getWidth();
+            }
+            arc.setShader(shader);
+            float sweep = 270f * shown;
+            arc.setStrokeWidth(stroke * 1.9f);
+            arc.setAlpha(34);
+            c.drawArc(box, 0f, sweep, false, arc);       // cahaya lembut
+            arc.setStrokeWidth(stroke * 1.4f);
+            arc.setAlpha(56);
+            c.drawArc(box, 0f, sweep, false, arc);
+            arc.setStrokeWidth(stroke);
+            arc.setAlpha(255);
+            c.drawArc(box, 0f, sweep, false, arc);
+        }
         c.restoreToCount(save);
     }
 }

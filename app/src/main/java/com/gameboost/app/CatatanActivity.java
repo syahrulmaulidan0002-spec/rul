@@ -372,12 +372,7 @@ public class CatatanActivity extends Activity {
         });
         Motion.press(row);
 
-        TextView icon = Ui.tv(this, SessionLog.initial(e.label), 18, Ui.WHITE, true);
-        icon.setGravity(Gravity.CENTER);
-        android.graphics.drawable.GradientDrawable ib = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TL_BR, SessionLog.iconColors(e.label));
-        ib.setCornerRadius(Ui.dp(this, 11));
-        icon.setBackground(ib);
+        View icon = Ui.appIcon(this, e.pkg, e.label, 40, 11);
         row.addView(icon, Ui.lp(Ui.dp(this, 40), Ui.dp(this, 40)));
 
         LinearLayout mid = Ui.vbox(this);

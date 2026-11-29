@@ -61,7 +61,7 @@ final class SessionPoster {
         LinearLayout head = new LinearLayout(ctx);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(iconTile(ctx, e.label, k, 48, 12));
+        head.addView(iconTile(ctx, e.pkg, e.label, k, 48, 12));
         LinearLayout names = new LinearLayout(ctx);
         names.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -242,15 +242,39 @@ final class SessionPoster {
         return g;
     }
 
-    private static View iconTile(Context c, String label, float k, int sizeDp, int radiusDp) {
-        TextView t = text(c, SessionLog.initial(label), k, sizeDp * 0.43f, 0xFFFFFFFF, true);
-        t.setGravity(Gravity.CENTER);
-        int[] col = SessionLog.iconColors(label);
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, col);
-        g.setCornerRadius(radiusDp * k);
-        t.setBackground(g);
-        t.setLayoutParams(new LinearLayout.LayoutParams(Math.round(sizeDp * k), Math.round(sizeDp * k)));
-        return t;
+    private static View iconTile(Context c, String pkg, String label, float k, int sizeDp, int radiusDp) {
+        int px = Math.round(sizeDp * k);
+        final float rad = radiusDp * k;
+        android.graphics.drawable.Drawable d = Ui.gameIcon(c, pkg);
+        View v;
+        if (d != null) {
+            // bulatkan sudutnya lewat bitmap: pemotongan lewat outline tidak berlaku di kanvas perangkat lunak
+            android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas cv = new android.graphics.Canvas(bm);
+            d.setBounds(0, 0, px, px);
+            d.draw(cv);
+            android.graphics.Paint mask = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            mask.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN));
+            android.graphics.Bitmap m = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888);
+            new android.graphics.Canvas(m).drawRoundRect(new android.graphics.RectF(0, 0, px, px), rad, rad,
+                    new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG));
+            cv.drawBitmap(m, 0, 0, mask);
+            m.recycle();
+            android.widget.ImageView iv = new android.widget.ImageView(c);
+            iv.setImageBitmap(bm);
+            iv.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
+            iv.setLayoutParams(new LinearLayout.LayoutParams(px, px));
+            return iv;
+        } else {
+            TextView t = text(c, SessionLog.initial(label), k, sizeDp * 0.43f, 0xFFFFFFFF, true);
+            t.setGravity(Gravity.CENTER);
+            GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, SessionLog.iconColors(label));
+            g.setCornerRadius(rad);
+            t.setBackground(g);
+            v = t;
+        }
+        v.setLayoutParams(new LinearLayout.LayoutParams(px, px));
+        return v;
     }
 
     private static View miniTile(Context c, String label, String value, int color, float k) {

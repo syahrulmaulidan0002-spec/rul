@@ -46,7 +46,7 @@ public class SessionDetailActivity extends Activity {
     private final TextView[] chips = new TextView[4];
     private int sel = -1;
     private TextView stAvg, stMin, stMax;
-    private TextView btnSave;
+    private LinearLayout btnSave;
     private boolean saving = false;
     private LinearLayout savedToast;
     private Uri savedUri;
@@ -122,7 +122,7 @@ public class SessionDetailActivity extends Activity {
         sv.setVerticalScrollBarEnabled(false);
         sv.setClipToPadding(false);
         LinearLayout body = Ui.vbox(this);
-        int side = Ui.dp(this, 16);
+        int side = Ui.dp(this, 20);
         body.setPadding(side, Ui.dp(this, 8), side, Ui.dp(this, 90));
         sv.addView(body, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -133,23 +133,18 @@ public class SessionDetailActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 12, 0));
         addStats(body, e);
 
-        btnSave = Ui.tv(this, "Simpan ke Galeri", 16, Ui.WHITE, true);
-        btnSave.setGravity(Gravity.CENTER);
-        btnSave.setBackground(Ui.gradient(this, Ui.BLUE, Ui.PURPLE, 20));
-        btnSave.setClickable(true);
-        btnSave.setOnClickListener(v -> saveToGallery());
-        Icons.start(btnSave, R.drawable.ic_image, 19, Ui.WHITE);
-        Motion.press(btnSave);
-        body.addView(btnSave, Ui.lpMargin(this, ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 54), 16, 0));
+        LinearLayout save = Ui.actionButton(this, R.drawable.ic_image, "Simpan ke Galeri", Ui.WHITE,
+                Ui.primaryBg(this, 20), 54, 16);
+        save.setOnClickListener(v -> saveToGallery());
+        Motion.press(save);
+        btnSave = save;
+        body.addView(save, Ui.lpMargin(this, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 16, 0));
 
-        TextView del = Ui.tv(this, "Hapus catatan ini", 15, Ui.RED, true);
-        del.setGravity(Gravity.CENTER);
-        del.setBackground(Ui.glass(this, 18));
-        del.setClickable(true);
+        LinearLayout del = Ui.actionButton(this, R.drawable.ic_trash, "Hapus catatan ini", Ui.RED,
+                Ui.glass(this, 18), 48, 15);
         del.setOnClickListener(v -> confirmDelete());
-        Icons.start(del, R.drawable.ic_trash, 16, Ui.RED);
         Motion.press(del);
-        body.addView(del, Ui.lpMargin(this, ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 48), 12, 0));
+        body.addView(del, Ui.lpMargin(this, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 10, 0));
 
         buildToast();
         Motion.stagger(body, 0);
@@ -166,12 +161,8 @@ public class SessionDetailActivity extends Activity {
         card.setBackground(bg);
 
         LinearLayout row = Ui.hbox(this);
-        TextView icon = Ui.tv(this, SessionLog.initial(e.label), 26, Ui.WHITE, true);
-        icon.setGravity(Gravity.CENTER);
-        icon.setBackground(new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TL_BR, SessionLog.iconColors(e.label)));
-        ((android.graphics.drawable.GradientDrawable) icon.getBackground()).setCornerRadius(Ui.dp(this, 15));
-        row.addView(icon, Ui.lp(Ui.dp(this, 60), Ui.dp(this, 60)));
+        View icon = Ui.appIcon(this, e.pkg, e.label, 62, 19);
+        row.addView(icon, Ui.lp(Ui.dp(this, 62), Ui.dp(this, 62)));
         LinearLayout texts = Ui.vbox(this);
         texts.setPadding(Ui.dp(this, 14), 0, 0, 0);
         TextView cap = Ui.tv(this, "LAMA BERMAIN", 11, 0x99FFFFFF, false);
@@ -211,10 +202,42 @@ public class SessionDetailActivity extends Activity {
         }
     }
 
+    /** Garis gelombang putus-putus sebagai pengganti grafik saat sesi terlalu singkat. */
+    private static final class PlaceholderWave extends View {
+        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path path = new android.graphics.Path();
+
+        PlaceholderWave(android.content.Context c) {
+            super(c);
+            p.setStyle(android.graphics.Paint.Style.STROKE);
+            p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            p.setColor(0x29FFFFFF);
+        }
+
+        @Override protected void onDraw(android.graphics.Canvas c) {
+            float u = getResources().getDisplayMetrics().density;
+            float w = getWidth(), h = getHeight();
+            float[] ys = {0.62f, 0.40f, 0.54f, 0.22f, 0.36f, 0.14f, 0.28f, 0.08f, 0.2f};
+            path.reset();
+            for (int i = 0; i < ys.length; i++) {
+                float x = w * i / (ys.length - 1), y = h * (0.15f + ys[i] * 0.8f);
+                if (i == 0) {
+                    path.moveTo(x, y);
+                } else {
+                    float px = w * (i - 1) / (ys.length - 1), py = h * (0.15f + ys[i - 1] * 0.8f);
+                    path.cubicTo((px + x) / 2f, py, (px + x) / 2f, y, x, y);
+                }
+            }
+            p.setStrokeWidth(3f * u);
+            p.setPathEffect(new android.graphics.DashPathEffect(new float[]{1f, 8f * u}, 0));
+            c.drawPath(path, p);
+        }
+    }
+
     private View chartCard(final SessionLog.Entry e) {
-        LinearLayout card = Ui.card(this, 16, 24);
+        LinearLayout card = Ui.card(this, 16, 26);
         int first = -1;
-        int[] order = {1, 0, 2, 3};                   // yang dipilih pertama: Ping, FPS, Suhu, CPU
+        int[] order = e.durMs < 60000L ? new int[0] : new int[]{1, 0, 2, 3};                   // yang dipilih pertama: Ping, FPS, Suhu, CPU
         for (int i : order) {
             if (SessionLog.count(dataOf(e, i)) >= 2) {
                 first = i;
@@ -222,18 +245,31 @@ public class SessionDetailActivity extends Activity {
             }
         }
         if (first < 0) {
-            TextView none = Ui.tv(this, "Sesi ini tidak punya data grafik. Grafik hanya ada untuk sesi yang "
-                    + "dicatat setelah pembaruan ini.", 13, Ui.MUTED, false);
-            none.setLineSpacing(Ui.dp(this, 3), 1f);
-            card.addView(none);
+            card.setGravity(Gravity.CENTER_HORIZONTAL);
+            card.setPadding(Ui.dp(this, 16), Ui.dp(this, 20), Ui.dp(this, 16), Ui.dp(this, 20));
+            card.addView(new PlaceholderWave(this), Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 96)));
+            TextView t = Ui.tv(this, "Sesi terlalu singkat untuk grafik", 15, Ui.WHITE, true);
+            t.setGravity(Gravity.CENTER);
+            card.addView(t, Ui.lpMargin(this, ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 8, 0));
+            TextView s = Ui.tv(this, "Grafik muncul untuk sesi di atas 1 menit.\nAngka ringkasan tetap tersimpan di bawah.",
+                    12.5f, Ui.MUTED, false);
+            s.setGravity(Gravity.CENTER);
+            s.setLineSpacing(Ui.dp(this, 3), 1f);
+            card.addView(s, Ui.lpMargin(this, ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 6, 0));
             return card;
         }
 
+        card.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 14));
         LinearLayout tabs = Ui.hbox(this);
+        tabs.setBackground(Ui.fill(this, 0x0FFFFFFF, 100));
+        int tp = Ui.dp(this, 4);
+        tabs.setPadding(tp, tp, tp, tp);
         for (int i = 0; i < 4; i++) {
             final int idx = i;
-            TextView t = Ui.tv(this, NAMES[i], 12.5f, Ui.WHITE, false);
-            t.setPadding(Ui.dp(this, 13), Ui.dp(this, 6), Ui.dp(this, 13), Ui.dp(this, 6));
+            TextView t = Ui.tv(this, NAMES[i], 13, Ui.WHITE, true);
+            t.setPadding(Ui.dp(this, 15), Ui.dp(this, 7), Ui.dp(this, 15), Ui.dp(this, 7));
             boolean has = SessionLog.count(dataOf(e, i)) >= 2;
             if (has) {
                 t.setClickable(true);
@@ -242,23 +278,40 @@ public class SessionDetailActivity extends Activity {
             }
             chips[i] = t;
             tabs.addView(t, Ui.lpMargin(this, ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 0, i == 0 ? 0 : 7));
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 0, i == 0 ? 0 : 2));
         }
-        card.addView(tabs);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        card.addView(tabs, tlp);
+
+        LinearLayout big = new LinearLayout(this);
+        big.setOrientation(LinearLayout.HORIZONTAL);
+        bigNum = Ui.tv(this, "—", 30, Ui.WHITE, true);
+        bigNum.setLetterSpacing(-0.02f);
+        big.addView(bigNum);
+        bigUnit = Ui.tv(this, "", 13, Ui.MUTED, false);
+        bigUnit.setPadding(Ui.dp(this, 6), 0, 0, Ui.dp(this, 5));
+        bigUnit.setGravity(Gravity.BOTTOM);
+        big.addView(bigUnit, Ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        card.addView(big, Ui.lpMargin(this, ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 12, 0));
 
         chart = new LineChartView(this);
-        card.addView(chart, Ui.lpMargin(this, ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 176), 12, 0));
+        card.addView(chart, Ui.lpMargin(this, ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 178), 2, 0));
 
+        View div = new View(this);
+        div.setBackgroundColor(0x1AFFFFFF);
+        card.addView(div, Ui.lpMargin(this, ViewGroup.LayoutParams.MATCH_PARENT,
+                Math.max(1, Ui.dp(this, 0.5f)), 8, 0));
         LinearLayout stats = Ui.hbox(this);
-        stAvg = statCol(stats, "Rata-rata");
         stMin = statCol(stats, "Terendah");
+        stAvg = statCol(stats, "Rata-rata");
         stMax = statCol(stats, "Tertinggi");
-        LinearLayout.LayoutParams slp = Ui.lpMargin(this, ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 10, 0);
-        card.addView(stats, slp);
+        card.addView(stats, Ui.lpMargin(this, ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 10, 0));
 
         TextView cap = Ui.tv(this, "Dicatat tiap " + SessionLog.STEP_S + " detik selama mode game. "
-                + "Ping diukur ke server game bila terbaca, bila tidak ke server publik.", 11, Ui.MUTED, false);
+                + "Ping diukur ke server game bila terbaca, bila tidak ke server publik.", 11, 0x73FFFFFF, false);
         cap.setLineSpacing(Ui.dp(this, 2), 1f);
         card.addView(cap, Ui.lpMargin(this, ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 10, 0));
@@ -267,12 +320,14 @@ public class SessionDetailActivity extends Activity {
         return card;
     }
 
+    private TextView bigNum, bigUnit;
+
     private TextView statCol(LinearLayout parent, String label) {
         LinearLayout c = Ui.vbox(this);
-        c.setGravity(Gravity.CENTER_HORIZONTAL);
         c.addView(Ui.tv(this, label, 11, Ui.MUTED, false));
-        TextView v = Ui.tv(this, "—", 17, Ui.WHITE, true);
-        c.addView(v);
+        TextView v = Ui.tv(this, "—", 15, Ui.WHITE, true);
+        v.setSingleLine(true);
+        c.addView(v, Ui.lpMargin(this, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 2, 0));
         parent.addView(c, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         return v;
     }
@@ -287,13 +342,11 @@ public class SessionDetailActivity extends Activity {
             boolean has = SessionLog.count(dataOf(entry, k)) >= 2;
             if (k == i) {
                 t.setBackground(Ui.fill(this, Ui.BLUE, 100));
-                t.setTypeface(Typeface.DEFAULT_BOLD);
                 t.setTextColor(Ui.WHITE);
                 t.setAlpha(1f);
             } else {
-                t.setBackground(Ui.fill(this, 0x1AFFFFFF, 100));
-                t.setTypeface(Typeface.DEFAULT);
-                t.setTextColor(Ui.MUTED);
+                t.setBackground(null);
+                t.setTextColor(0x8CFFFFFF);
                 t.setAlpha(has ? 1f : 0.35f);
             }
         }
@@ -301,13 +354,19 @@ public class SessionDetailActivity extends Activity {
         chart.setSeries(d, SessionLog.STEP_S, UNITS[i], DIV[i], COLORS[i]);
         chart.animateIn();
         int avg = SessionLog.avg(d), min = SessionLog.min(d), max = SessionLog.max(d);
+        bigNum.setText(numOnly(i, avg));
+        bigUnit.setText(UNITS[i] + " rata-rata");
         stAvg.setText(fmt(i, avg));
-        stAvg.setTextColor(Ui.WHITE);
         stMin.setText(fmt(i, min));
         stMax.setText(fmt(i, max));
         boolean fps = i == 0;                          // untuk FPS makin tinggi makin baik
-        stMin.setTextColor(fps ? Ui.RED : Ui.GREEN);
-        stMax.setTextColor(fps ? Ui.GREEN : Ui.RED);
+        stMin.setTextColor(fps ? Ui.ORANGE : Ui.GREEN);
+        stMax.setTextColor(fps ? Ui.GREEN : Ui.ORANGE);
+    }
+
+    private static String numOnly(int series, int v) {
+        if (v < 0) return "—";
+        return series == 2 ? SessionLog.dec1(v / 10.0) : String.valueOf(v);
     }
 
     private static String fmt(int series, int v) {
@@ -323,50 +382,39 @@ public class SessionDetailActivity extends Activity {
     // ---------------------------------------------------------------- angka ringkas
 
     private void addStats(LinearLayout body, SessionLog.Entry e) {
+        boolean hasBatt = e.battStart > 0 || e.battEnd > 0;
         int drop = e.battStart - e.battEnd;
-        String batt = (e.battStart > 0 || e.battEnd > 0) ? (drop > 0 ? "−" + drop + "%" : "0%") : "—";
-        String battSub = (e.battStart > 0 || e.battEnd > 0) ? e.battStart + "% → " + e.battEnd + "%" : "";
+        String batt = hasBatt ? (drop > 0 ? "−" + drop : String.valueOf(Math.abs(drop))) : "—";
+        String battSub = hasBatt ? e.battStart + "% → " + e.battEnd + "%" : "";
         int tAvg = SessionLog.avg(e.temp10);
-        String peak = e.peakTemp > 0f ? SessionLog.dec1(e.peakTemp) + "°C" : "—";
+        String peak = e.peakTemp > 0f ? SessionLog.dec1(e.peakTemp) : "—";
         String peakSub = tAvg >= 0 ? "rata-rata " + SessionLog.dec1(tAvg / 10.0) + "°C" : "";
-        String cpuGpu = (e.cpuAvg >= 0 || e.gpuAvg >= 0)
-                ? (e.cpuAvg >= 0 ? e.cpuAvg + "%" : "—") + " / " + (e.gpuAvg >= 0 ? e.gpuAvg + "%" : "—") : "—";
-        String ram = e.ramMb > 0 ? "+" + e.ramMb + " MB" : "—";
-        String frozen = e.frozen > 0 ? e.frozen + " aplikasi" : (e.requested > 0 ? e.requested + " aplikasi" : "—");
-        String frozenSub = e.frozen > 0 ? "dibekukan" : (e.requested > 0 ? "dihentikan" : "");
-        String missed = e.missed > 0 ? e.missed + " terlewat" : "Tidak ada";
+        boolean hasCpu = e.cpuAvg >= 0 || e.gpuAvg >= 0;
+        String cpuGpu = hasCpu ? (e.cpuAvg >= 0 ? String.valueOf(e.cpuAvg) : "—") + " / "
+                + (e.gpuAvg >= 0 ? String.valueOf(e.gpuAvg) : "—") : "—";
+        String ram = e.ramMb > 0 ? "+" + e.ramMb : "—";
+        int fz = e.frozen > 0 ? e.frozen : e.requested;
+        String frozen = fz > 0 ? String.valueOf(fz) : "—";
+        String frozenSub = e.frozen > 0 ? "dihentikan sementara" : (e.requested > 0 ? "dihentikan" : "");
+        String missed = e.missed > 0 ? String.valueOf(e.missed) : "0";
+        String missedSub = e.missed > 0 ? e.missedTop : "tidak ada";
 
-        addTileRow(body, tile("BATERAI", batt, Ui.GREEN, battSub), tile("SUHU TERTINGGI", peak, Ui.ORANGE, peakSub));
-        addTileRow(body, tile("CPU / GPU", cpuGpu, Ui.BLUE, "rata-rata"), tile("RAM DIBEBASKAN", ram, Ui.PURPLE, "saat mulai"));
-        addTileRow(body, tile("DIBEKUKAN", frozen, Ui.CYAN, frozenSub), tile("NOTIFIKASI", missed, Ui.ORANGE, e.missedTop));
+        addTileRow(body, Ui.statTile(this, "BATERAI", batt, hasBatt ? "%" : "", Ui.GREEN, R.drawable.ic_batt, battSub),
+                Ui.statTile(this, "SUHU TERTINGGI", peak, e.peakTemp > 0f ? "°C" : "", Ui.ORANGE, R.drawable.ic_temp, peakSub));
+        addTileRow(body, Ui.statTile(this, "CPU / GPU", cpuGpu, hasCpu ? "%" : "", Ui.BLUE, R.drawable.ic_cpu, "rata-rata"),
+                Ui.statTile(this, "RAM DIBEBASKAN", ram, e.ramMb > 0 ? "MB" : "", Ui.PURPLE, R.drawable.ic_ram, "saat mulai"));
+        addTileRow(body, Ui.statTile(this, "DIBEKUKAN", frozen, fz > 0 ? "aplikasi" : "", Ui.CYAN, R.drawable.ic_snow, frozenSub),
+                Ui.statTile(this, "NOTIFIKASI", missed, "terlewat", Ui.ORANGE, R.drawable.ic_n_bell, missedSub));
     }
 
     private void addTileRow(LinearLayout body, View a, View b) {
         LinearLayout r = Ui.hbox(this);
         r.setGravity(Gravity.TOP);
         r.addView(a, Ui.lp(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-        r.addView(b, Ui.lpMargin(this, 0, ViewGroup.LayoutParams.MATCH_PARENT, 0, 10));
-        ((LinearLayout.LayoutParams) b.getLayoutParams()).weight = 1f;
+        r.addView(b, Ui.lpMarginW(this, 10));
+        ((LinearLayout.LayoutParams) b.getLayoutParams()).height = ViewGroup.LayoutParams.MATCH_PARENT;
         body.addView(r, Ui.lpMargin(this, ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 10, 0));
-    }
-
-    private View tile(String label, String value, int color, String sub) {
-        LinearLayout t = Ui.card(this, 12, 20);
-        TextView l = Ui.tv(this, label, 10, Ui.MUTED, false);
-        l.setLetterSpacing(0.06f);
-        l.setSingleLine(true);
-        t.addView(l);
-        TextView v = Ui.tv(this, value, 19, "—".equals(value) ? Ui.MUTED : Ui.WHITE, true);
-        v.setSingleLine(true);
-        t.addView(v, Ui.lpMargin(this, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 4, 0));
-        TextView s = Ui.tv(this, sub == null ? "" : sub, 11, Ui.MUTED, false);
-        s.setSingleLine(true);
-        s.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        t.addView(s);
-        // titik warna kecil di label supaya tiap kartu punya aksen
-        l.setTextColor((color & 0x00FFFFFF) | 0xCC000000);
-        return t;
     }
 
     // ---------------------------------------------------------------- simpan ke Galeri
@@ -411,7 +459,7 @@ public class SessionDetailActivity extends Activity {
         }
         saving = true;
         btnSave.setAlpha(0.5f);
-        btnSave.setText("Menyimpan…");
+        Ui.setButtonText(btnSave, "Menyimpan…");
         final Bitmap bmp;
         try {
             bmp = SessionPoster.render(this, entry);          // di thread utama: View tidak aman dibuat di thread lain
@@ -447,7 +495,7 @@ public class SessionDetailActivity extends Activity {
         saving = false;
         if (btnSave != null) {
             btnSave.setAlpha(1f);
-            btnSave.setText("Simpan ke Galeri");
+            Ui.setButtonText(btnSave, "Simpan ke Galeri");
         }
     }
 

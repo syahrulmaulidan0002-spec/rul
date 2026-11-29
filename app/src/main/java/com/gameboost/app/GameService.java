@@ -647,6 +647,7 @@ public class GameService extends Service {
             for (int v : missed.values()) total += v;
             e.missed = total;
             e.missedTop = topMissed(missed, 2);
+            addTracePoint(SysInfo.battery(this).tempC);       // titik terakhir saat sesi berakhir
             e.ping = SessionLog.copy(trPing);
             e.fps = SessionLog.copy(trFps);
             e.temp10 = SessionLog.copy(trTemp);
@@ -676,20 +677,24 @@ public class GameService extends Service {
     private void trackStats() {
         float t = SysInfo.battery(this).tempC;
         if (t > peakTemp) peakTemp = t;
-        // Satu titik grafik riwayat tiap 15 detik: ping, FPS, suhu, CPU (-1 = tidak terbaca).
+        // Satu titik grafik riwayat tiap 15 detik, plus satu titik di awal (tick ke-2) dan satu di akhir sesi.
         traceTicks++;
-        if (traceTicks % TRACE_EVERY_TICKS == 0 && trPing.size() < SessionLog.MAX_POINTS) {
-            int ping = -1;
-            NetProbe.Monitor m = netMon;
-            if (m != null) {
-                NetProbe.Snapshot ns = m.snapshot();
-                if (ns.online && ns.ok >= 1 && ns.avg >= 0) ping = (int) Math.round(ns.avg);
-            }
-            trPing.add(ping);
-            trFps.add(expanded && lastFps >= 0 ? lastFps : -1);
-            trTemp.add(t > 0f ? Math.round(t * 10f) : -1);
-            trCpu.add(lastCpu);
+        if (traceTicks % TRACE_EVERY_TICKS == 0 || traceTicks == 2) addTracePoint(t);
+    }
+
+    /** Tambah satu titik riwayat: ping, FPS, suhu, CPU (-1 = tidak terbaca). */
+    private void addTracePoint(float t) {
+        if (trPing.size() >= SessionLog.MAX_POINTS) return;
+        int ping = -1;
+        NetProbe.Monitor m = netMon;
+        if (m != null) {
+            NetProbe.Snapshot ns = m.snapshot();
+            if (ns.online && ns.ok >= 1 && ns.avg >= 0) ping = (int) Math.round(ns.avg);
         }
+        trPing.add(ping);
+        trFps.add(expanded && lastFps >= 0 ? lastFps : -1);
+        trTemp.add(t > 0f ? Math.round(t * 10f) : -1);
+        trCpu.add(lastCpu);
     }
 
     // ---------------------------------------------------------------- pengingat istirahat

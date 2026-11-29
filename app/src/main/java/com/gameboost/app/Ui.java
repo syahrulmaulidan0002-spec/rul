@@ -3,7 +3,10 @@ package com.gameboost.app;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Insets;
+import android.graphics.Outline;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.view.ViewOutlineProvider;
 import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
@@ -13,6 +16,8 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import java.util.HashMap;
 
 /** Pembantu kecil untuk menyusun tampilan lewat kode (halaman Catatan dan Tes Jaringan). */
 final class Ui {
@@ -165,5 +170,138 @@ final class Ui {
         h.addView(names, lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (right != null) h.addView(right, lp(dp(c, 40), dp(c, 40)));
         return h;
+    }
+
+    // ---------------------------------------------------------------- ikon game dan komponen bersama
+
+    private static final HashMap<String, Drawable.ConstantState> ICONS = new HashMap<>();
+
+    /** Logo aplikasi game yang terpasang; null bila tidak terpasang lagi. Panggil di thread utama. */
+    static Drawable gameIcon(Context c, String pkg) {
+        if (pkg == null || pkg.isEmpty()) return null;
+        try {
+            Drawable.ConstantState cs;
+            synchronized (ICONS) {
+                cs = ICONS.get(pkg);
+            }
+            if (cs != null) return cs.newDrawable(c.getResources()).mutate();
+            Drawable d = c.getPackageManager().getApplicationIcon(pkg);
+            cs = d.getConstantState();
+            if (cs != null) {
+                synchronized (ICONS) {
+                    if (ICONS.size() > 60) ICONS.clear();
+                    ICONS.put(pkg, cs);
+                }
+                return cs.newDrawable(c.getResources()).mutate();
+            }
+            return d;
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    /** Ikon game: logo aplikasinya sendiri bila ada, kalau tidak huruf pertama di kotak berwarna. */
+    static View appIcon(Context c, String pkg, String label, float sizeDp, float radiusDp) {
+        final int size = dp(c, sizeDp);
+        final float rad = dp(c, radiusDp);
+        Drawable d = gameIcon(c, pkg);
+        View v;
+        if (d != null) {
+            ImageView iv = new ImageView(c);
+            iv.setImageDrawable(d);
+            iv.setScaleType(ImageView.ScaleType.FIT_XY);
+            v = iv;
+        } else {
+            TextView t = tv(c, SessionLog.initial(label), sizeDp * 0.43f, WHITE, true);
+            t.setGravity(Gravity.CENTER);
+            t.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, SessionLog.iconColors(label)));
+            v = t;
+        }
+        v.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View view, Outline o) {
+                o.setRoundRect(0, 0, view.getWidth(), view.getHeight(), rad);
+            }
+        });
+        v.setClipToOutline(true);
+        v.setLayoutParams(new LinearLayout.LayoutParams(size, size));
+        return v;
+    }
+
+    /** Kotak kecil berwarna berisi ikon (di kartu angka). */
+    static FrameLayout iconChip(Context c, int iconRes, int color) {
+        FrameLayout f = new FrameLayout(c);
+        f.setBackground(fill(c, (color & 0x00FFFFFF) | 0x26000000, 9));
+        ImageView i = new ImageView(c);
+        i.setImageResource(iconRes);
+        i.setColorFilter(color);
+        f.addView(i, new FrameLayout.LayoutParams(dp(c, 15), dp(c, 15), Gravity.CENTER));
+        return f;
+    }
+
+    /** Kartu angka: ikon berwarna + label kecil, nilai besar dengan satuan, keterangan di bawah. */
+    static LinearLayout statTile(Context c, String label, String value, String unit, int color, int iconRes,
+                                 String sub) {
+        LinearLayout t = card(c, 0, 20);
+        t.setPadding(dp(c, 14), dp(c, 13), dp(c, 14), dp(c, 13));
+        LinearLayout head = hbox(c);
+        if (iconRes != 0) {
+            head.addView(iconChip(c, iconRes, color), lp(dp(c, 26), dp(c, 26)));
+        }
+        TextView l = tv(c, label, 10.5f, MUTED, true);
+        l.setLetterSpacing(0.07f);
+        l.setSingleLine(true);
+        l.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        l.setPadding(iconRes != 0 ? dp(c, 8) : 0, 0, 0, 0);
+        head.addView(l, lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        t.addView(head);
+        LinearLayout vr = new LinearLayout(c);
+        vr.setOrientation(LinearLayout.HORIZONTAL);
+        TextView v = tv(c, value, 24, "—".equals(value) ? MUTED : WHITE, true);
+        v.setSingleLine(true);
+        v.setLetterSpacing(-0.02f);
+        vr.addView(v);
+        if (unit != null && !unit.isEmpty()) {
+            TextView un = tv(c, unit, 12, MUTED, false);
+            un.setPadding(dp(c, 4), 0, 0, 0);
+            un.setSingleLine(true);
+            vr.addView(un);
+        }
+        t.addView(vr, lpMargin(c, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 9, 0));
+        TextView s = tv(c, sub == null ? "" : sub, 11, 0x73FFFFFF, false);
+        s.setSingleLine(true);
+        s.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.addView(s, lpMargin(c, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 2, 0));
+        return t;
+    }
+
+    /** Tombol lebar: ikon dan tulisan sama-sama di tengah. */
+    static LinearLayout actionButton(Context c, int iconRes, String text, int textColor, Drawable bg, float heightDp,
+                                     float textSp) {
+        LinearLayout b = new LinearLayout(c);
+        b.setOrientation(LinearLayout.HORIZONTAL);
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(bg);
+        b.setClickable(true);
+        b.setMinimumHeight(dp(c, heightDp));
+        ImageView i = new ImageView(c);
+        i.setImageResource(iconRes);
+        i.setColorFilter(textColor);
+        b.addView(i, lp(dp(c, 20), dp(c, 20)));
+        TextView t = tv(c, text, textSp, textColor, true);
+        t.setPadding(dp(c, 9), 0, 0, 0);
+        t.setTag("label");
+        b.addView(t);
+        return b;
+    }
+
+    /** Ganti tulisan tombol buatan actionButton(). */
+    static void setButtonText(View b, String text) {
+        View t = b.findViewWithTag("label");
+        if (t instanceof TextView) ((TextView) t).setText(text);
+    }
+
+    /** Kapsul ber-gradasi untuk tombol utama. */
+    static GradientDrawable primaryBg(Context c, float radiusDp) {
+        return gradient(c, BLUE, PURPLE, radiusDp);
     }
 }
