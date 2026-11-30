@@ -138,7 +138,6 @@ public class MainActivity extends Activity {
         header.findViewById(R.id.btnSettings).setOnClickListener(v -> openSettings());
         heroStatus.setOnClickListener(v -> openSettings());
         header.findViewById(R.id.rowShizuku).setOnClickListener(v -> openGuide());
-        header.findViewById(R.id.rowNetTest).setOnClickListener(v -> openNetTest());
         header.findViewById(R.id.rowRestore).setOnClickListener(v -> restoreAll());
 
         adapter = new GameAdapter(this, others);
@@ -678,10 +677,6 @@ public class MainActivity extends Activity {
     }
 
     /** Halaman panduan langkah demi langkah Shizuku; hanya terbuka saat diketuk. */
-    private void openNetTest() {
-        Ui.goTab(this, Ui.TAB_NET);
-    }
-
     private void openGuide() {
         startActivity(new Intent(this, GuideActivity.class));
         overridePendingTransition(R.anim.push_in, R.anim.push_back);
