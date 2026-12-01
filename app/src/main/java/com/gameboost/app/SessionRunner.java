@@ -91,8 +91,7 @@ final class SessionRunner {
             String what = b.frozen > 0
                     ? String.format(Locale.US, "%d dibekukan", b.frozen)
                     : String.format(Locale.US, "%d ditutup", b.requested);
-            if (l != null) l.done("kill", what + (b.freedMb > 0
-                    ? String.format(Locale.US, " • RAM +%d MB", b.freedMb) : ""));
+            if (l != null) l.done("kill", what);
         }
         if (perf && shizuku) {
             if (l != null) l.begin("perf");
